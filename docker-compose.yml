@@ -1,0 +1,40 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nestjs-dokploy:latest
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-5050}:5050"
+    environment:
+      PORT: 5050
+      RUN_MIGRATIONS: "true"
+      DATABASE_URL: postgres://${POSTGRESQL_USERNAME:-app}:${POSTGRESQL_PASSWORD:-app_password}@postgres:5432/${POSTGRESQL_DATABASE:-nestjs_dokploy}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    # Bitnami moved its public Docker Hub catalog to bitnamilegacy/* in 2025;
+    # bitnami/postgresql:16 no longer resolves. Override POSTGRES_IMAGE if needed.
+    image: ${POSTGRES_IMAGE:-bitnamilegacy/postgresql:16}
+    restart: unless-stopped
+    environment:
+      POSTGRESQL_USERNAME: ${POSTGRESQL_USERNAME:-app}
+      POSTGRESQL_PASSWORD: ${POSTGRESQL_PASSWORD:-app_password}
+      POSTGRESQL_DATABASE: ${POSTGRESQL_DATABASE:-nestjs_dokploy}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/bitnami/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRESQL_USERNAME:-app} -d ${POSTGRESQL_DATABASE:-nestjs_dokploy}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  pg_data:
+    driver: local

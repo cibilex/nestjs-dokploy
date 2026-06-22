@@ -1,0 +1,23 @@
+@BaseUrl=http://localhost:5050
+
+##
+
+GET {{BaseUrl}}/health
+Content-Type: application/json
+
+####
+
+
+GET {{BaseUrl}}/users
+Content-Type: application/json
+
+
+
+#####
+POST {{BaseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john.doe@example.com"
+}
