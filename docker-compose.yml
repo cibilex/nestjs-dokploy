@@ -14,6 +14,20 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Join both the project network (to reach postgres) and Dokploy's proxy
+    # network (so Traefik can route the domain to this container).
+    networks:
+      - default
+      - dokploy-network
+    # Traefik labels tell Dokploy's reverse proxy how to serve the domain.
+    # Without these (and dokploy-network) Traefik returns 502 for api.cibilex.fun.
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.nestjs-dokploy.rule=Host(`api.cibilex.fun`)
+      - traefik.http.routers.nestjs-dokploy.entrypoints=websecure
+      - traefik.http.routers.nestjs-dokploy.tls.certresolver=letsencrypt
+      - traefik.http.services.nestjs-dokploy.loadbalancer.server.port=5050
 
   postgres:
     # Bitnami moved its public Docker Hub catalog to bitnamilegacy/* in 2025;
@@ -34,6 +48,12 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+networks:
+  # Created by Dokploy on install; Traefik is attached to it. Referenced as
+  # external so this compose project routes through the existing proxy.
+  dokploy-network:
+    external: true
 
 volumes:
   pg_data:
